@@ -8,6 +8,13 @@ export interface Attendance {
   username: string;
   statuses: AttendanceStatus[];
   isLate: boolean;
+  room?: AttendanceRoom | null;
+  typeName?: string | null;
+}
+
+export interface AttendanceRoom {
+  id: number;
+  name: string;
 }
 
 export interface AttendanceStatus {
