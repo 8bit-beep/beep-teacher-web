@@ -14,20 +14,14 @@ interface Props {
 }
 
 const MobileRoomItem = ({ data, approvedAt, approvedTeacher }: Props) => {
-  const { attendances, toggleOpen } = useToggleData(data);
+  const { counts, toggleOpen } = useToggleData(data);
   const { isApproved, toggleApproval } = useApprove(data.id);
 
   const label = data.grade
     ? `${data.grade}-${data.classNumber} (${data.name})`
     : data.name;
 
-  const currentStudentCount = attendances.filter((attendance) => {
-    const status = attendance.statuses[0]?.status;
-
-    return status != null && !["외박", "외출"].includes(status.name);
-  }).length;
-
-  const stats = `인원 ${currentStudentCount}/${attendances.length}명 · 외박 ${attendances.filter((a) => a.statuses[0].status?.name === "외박").length}명 · 외출 ${attendances.filter((a) => a.statuses[0].status?.name === "외출").length}명`;
+  const stats = `인원 ${counts.current}/${counts.total}명 · 외박 ${counts.sleepover}명 · 외출 ${counts.outing}명`;
   
   const ApprovedInfo = ({ approvedAt, approvedTeacher }: { approvedAt: string; approvedTeacher: string }) => (
     <div className="flex w-full">
