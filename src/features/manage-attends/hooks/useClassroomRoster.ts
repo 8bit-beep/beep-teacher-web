@@ -2,8 +2,20 @@ import { useSuspenseQueries } from "@tanstack/react-query";
 import { AttendanceApi } from "@/entities/attendances/api";
 import { Attendance } from "@/entities/attendances/types";
 import { Room } from "@/entities/rooms/types";
+import { useGetSortModes } from "@/entities/sort-modes/queries";
+
+const CLASSROOM_SESSION_TYPE_NAMES = ["교실자습", "방과후"];
 
 export const useClassroomRoster = (room: Room) => {
+  const modes = useGetSortModes().data.data.modes;
+  const currentMode = modes.find((mode) => mode.grade === room?.grade);
+  const currentTypeName =
+    currentMode?.type?.name ?? currentMode?.defaultType?.name;
+  const isClassroomSession =
+    !!(room?.grade && room?.classNumber) &&
+    !!currentTypeName &&
+    CLASSROOM_SESSION_TYPE_NAMES.includes(currentTypeName);
+
   const [roomResult, classResult] = useSuspenseQueries({
     queries: [
       {
@@ -17,9 +29,10 @@ export const useClassroomRoster = (room: Room) => {
           "classroom-current",
           room?.grade ?? null,
           room?.classNumber ?? null,
+          isClassroomSession,
         ],
         queryFn: async () =>
-          room?.grade && room?.classNumber
+          isClassroomSession && room?.grade && room?.classNumber
             ? await AttendanceApi.getCurrentAttendancesByClassroom(
                 room.grade,
                 room.classNumber,
@@ -46,8 +59,7 @@ export const useClassroomRoster = (room: Room) => {
       ({ attendance }) => attendance.statuses[0]?.status?.name === name,
     ).length;
 
-  const isClassroom = !!(room?.grade && room?.classNumber);
-  const excludedStatusNames = isClassroom
+  const excludedStatusNames = isClassroomSession
     ? ["외박", "외출", "미출석"]
     : ["외박", "외출"];
 
