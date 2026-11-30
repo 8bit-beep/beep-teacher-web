@@ -1,4 +1,5 @@
 import api from "@/shared/libs/api";
+import { parseDate } from "@/shared/utils/pare-date";
 import { Attendance } from "../types";
 
 export const AttendanceApi = {
@@ -20,6 +21,19 @@ export const AttendanceApi = {
     try {
       return await api.get<Attendance[]>(
         `/attendances?grade=${grade}&classNumber=${classNumber}&isCurrentCheckpoint=false${date ? `&date=${encodeURIComponent(date)}` : ""}`,
+      );
+    } catch {
+      return { data: [] as Attendance[] };
+    }
+  },
+
+  getCurrentAttendancesByClassroom: async (
+    grade: number,
+    classNumber: number,
+  ) => {
+    try {
+      return await api.get<Attendance[]>(
+        `/attendances?grade=${grade}&classNumber=${classNumber}&isCurrentCheckpoint=true&date=${parseDate(new Date())}`,
       );
     } catch {
       return { data: [] as Attendance[] };

@@ -2,8 +2,9 @@
 
 import { Suspense, useCallback } from "react";
 import AttendanceItem from "./AttendanceItem";
+import MovedStudentItem from "./MovedStudentItem";
 import { CloseIcon } from "@/shared/icons/CloseIcon";
-import { useGetAttendancesByRoomId } from "@/entities/attendances/queries";
+import { useClassroomRoster } from "../hooks/useClassroomRoster";
 import { Button, Checkbox } from "@beep-ds/ui";
 import { useApprove } from "@/features/manage-approvals/hooks/useApprove";
 import { Room } from "@/entities/rooms/types";
@@ -12,6 +13,7 @@ import { toast } from "@cher1shrxd/toast";
 import { TOAST_ISSUE_DURATION } from "@/shared/constants/toast";
 import Refresh from "@/features/manage-attends/ui/Refresh";
 import BatchChangeBar from "./BatchChangeBar";
+import MoveSnackbar from "./MoveSnackbar";
 import { useBatchUpdateAttendance } from "../hooks/useBatchUpdateAttendance";
 
 interface Props {
@@ -19,7 +21,7 @@ interface Props {
 }
 
 const ManageAttendance = ({ room }: Props) => {
-  const attendances = useGetAttendancesByRoomId(room?.id || 0).data.data;
+  const { attendances, rows, counts } = useClassroomRoster(room);
   const { isApproved, toggleApproval } = useApprove(room?.id || 0);
   const {
     options,
@@ -33,11 +35,6 @@ const ManageAttendance = ({ room }: Props) => {
   } = useBatchUpdateAttendance(room?.id || 0);
   const allSelected =
     attendances.length > 0 && selectedIds.length === attendances.length;
-  const currentStudentCount = attendances.filter((attendance) => {
-    const status = attendance.statuses[0]?.status;
-
-    return status != null && !["외박", "외출"].includes(status.name);
-  }).length;
   const handleClose = useCallback(() => {
     if (!isApproved) {
       toast.warning(
@@ -71,11 +68,11 @@ const ManageAttendance = ({ room }: Props) => {
       </div>
       <div className="w-full flex flex-col min-[453px]:flex-row justify-between items-end min-[453px]:items-center gap-2">
         <p className="text-blue-light text-accent">
-          {`인원 ${currentStudentCount}/${attendances.length}명`}
+          {`인원 ${counts.current}/${counts.total}명`}
           {" · "}
-          {`외박 ${attendances.filter((a) => a.statuses[0].status?.name === "외박").length}명`}
+          {`외박 ${counts.sleepover}명`}
           {" · "}
-          {`외출 ${attendances.filter((a) => a.statuses[0].status?.name === "외출").length}명`}
+          {`외출 ${counts.outing}명`}
         </p>
         <div className="flex items-center gap-2">
           <Refresh />
@@ -106,7 +103,7 @@ const ManageAttendance = ({ room }: Props) => {
           </div>
         </div>
       </div>
-      <div className="w-full flex-1 min-h-0 rounded-medium shadow-modal flex flex-col overflow-hidden">
+      <div className="relative w-full flex-1 min-h-0 rounded-medium shadow-modal flex flex-col overflow-hidden">
         <div className="w-full flex-1 overflow-scroll">
           {attendances.length > 0 && (
             <div className="w-full h-12 flex items-center px-4 gap-2.5 min-[453px]:gap-4 border-b border-greyscale-20 bg-static-white sticky top-0 z-[1]">
@@ -136,27 +133,41 @@ const ManageAttendance = ({ room }: Props) => {
             }
           >
               {!!room &&
-                attendances.map((attendance) => (
-                  <AttendanceItem
-                    data={attendance}
-                    key={attendance.userId}
-                    roomId={room.id}
-                    selected={selectedIds.includes(attendance.userId)}
-                    onToggleSelect={() => toggleSelect(attendance.userId)}
-                    openDirection="auto"
-                  />
-                ))}
+                rows.map(({ attendance, isMoved }) =>
+                  isMoved ? (
+                    <MovedStudentItem
+                      key={attendance.userId}
+                      data={attendance}
+                    />
+                  ) : (
+                    <AttendanceItem
+                      data={attendance}
+                      key={attendance.userId}
+                      roomId={room.id}
+                      selected={selectedIds.includes(attendance.userId)}
+                      onToggleSelect={() => toggleSelect(attendance.userId)}
+                      openDirection="auto"
+                    />
+                  ),
+                )}
           </Suspense>
         </div>
+        <MoveSnackbar
+          key={room?.id ?? 0}
+          currentRoomId={room?.id ?? 0}
+          hasBatchBar={selectedIds.length > 0}
+        />
         {selectedIds.length > 0 && (
-          <BatchChangeBar
-            count={selectedIds.length}
-            options={options}
-            status={batchStatus}
-            setStatus={setBatchStatus}
-            isPending={isPending}
-            onApply={applyBatch}
-          />
+          <div className="relative z-10 w-full">
+            <BatchChangeBar
+              count={selectedIds.length}
+              options={options}
+              status={batchStatus}
+              setStatus={setBatchStatus}
+              isPending={isPending}
+              onApply={applyBatch}
+            />
+          </div>
         )}
       </div>
     </div>

@@ -109,6 +109,32 @@
   animation: slide-out-right-animation 0.3s ease-in-out forwards;
 }
 
+@keyframes slide-in-up-animation {
+  0% {
+    transform: translateY(200px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.slide-in-up {
+  animation: slide-in-up-animation 0.3s ease-in-out forwards;
+}
+
+@keyframes slide-out-down-animation {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(200px);
+  }
+}
+
+.slide-out-down {
+  animation: slide-out-down-animation 0.3s ease-in-out forwards;
+}
+
 @keyframes slide-in-down-animation {
   from {
     opacity: 0;
