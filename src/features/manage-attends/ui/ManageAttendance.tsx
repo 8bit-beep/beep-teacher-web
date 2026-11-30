@@ -13,6 +13,7 @@ import { toast } from "@cher1shrxd/toast";
 import { TOAST_ISSUE_DURATION } from "@/shared/constants/toast";
 import Refresh from "@/features/manage-attends/ui/Refresh";
 import BatchChangeBar from "./BatchChangeBar";
+import MoveSnackbar from "./MoveSnackbar";
 import { useBatchUpdateAttendance } from "../hooks/useBatchUpdateAttendance";
 
 interface Props {
@@ -102,7 +103,7 @@ const ManageAttendance = ({ room }: Props) => {
           </div>
         </div>
       </div>
-      <div className="w-full flex-1 min-h-0 rounded-medium shadow-modal flex flex-col overflow-hidden">
+      <div className="relative w-full flex-1 min-h-0 rounded-medium shadow-modal flex flex-col overflow-hidden">
         <div className="w-full flex-1 overflow-scroll">
           {attendances.length > 0 && (
             <div className="w-full h-12 flex items-center px-4 gap-2.5 min-[453px]:gap-4 border-b border-greyscale-20 bg-static-white sticky top-0 z-[1]">
@@ -151,15 +152,22 @@ const ManageAttendance = ({ room }: Props) => {
                 )}
           </Suspense>
         </div>
+        <MoveSnackbar
+          key={room?.id ?? 0}
+          currentRoomId={room?.id ?? 0}
+          hasBatchBar={selectedIds.length > 0}
+        />
         {selectedIds.length > 0 && (
-          <BatchChangeBar
-            count={selectedIds.length}
-            options={options}
-            status={batchStatus}
-            setStatus={setBatchStatus}
-            isPending={isPending}
-            onApply={applyBatch}
-          />
+          <div className="relative z-10 w-full">
+            <BatchChangeBar
+              count={selectedIds.length}
+              options={options}
+              status={batchStatus}
+              setStatus={setBatchStatus}
+              isPending={isPending}
+              onApply={applyBatch}
+            />
+          </div>
         )}
       </div>
     </div>
