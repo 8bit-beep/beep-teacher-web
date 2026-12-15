@@ -18,7 +18,7 @@ export const useApprove = (roomId: number, uncheckedCount = 0) => {
 
     if (uncheckedCount > 0) {
       modal.open({
-        title: "",
+        hideClose: true,
         content: (
           <ConfirmApproveModal
             uncheckedCount={uncheckedCount}
