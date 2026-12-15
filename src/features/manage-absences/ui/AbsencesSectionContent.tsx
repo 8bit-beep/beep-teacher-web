@@ -30,21 +30,16 @@ const AbsencesSectionContent = ({ allData, todayData }: Props) => {
       ),
     [todayData, today],
   );
-  const upcomingData = useMemo(() => {
-    const upcomingAbsences = allData.filter(
-      (absence) => absence.endDate >= today,
-    );
-    const absenceIds = new Set(
-      upcomingAbsences.map((absence) => absence.absenceId),
-    );
+  const entireData = useMemo(() => {
+    const absenceIds = new Set(allData.map((absence) => absence.absenceId));
     // 반별조회에서 변경된 오늘 외박(source: ATTENDANCE)은 전체 목록 API에 없어 오늘 목록에서 합친다.
     const missingOngoingAbsences = ongoingData.filter(
       (absence) =>
         absence.absenceId === null || !absenceIds.has(absence.absenceId),
     );
 
-    return [...upcomingAbsences, ...missingOngoingAbsences];
-  }, [allData, ongoingData, today]);
+    return [...allData, ...missingOngoingAbsences];
+  }, [allData, ongoingData]);
 
   return (
     <Section
@@ -74,8 +69,8 @@ const AbsencesSectionContent = ({ allData, todayData }: Props) => {
       }>
       <div className="flex-1 min-h-0 overflow-y-auto px-2 xl:px-10">
         <AbsencesDropdownTable
-          data={selected === "all" ? upcomingData : ongoingData}
-          allData={upcomingData}
+          data={selected === "all" ? entireData : ongoingData}
+          allData={entireData}
         />
       </div>
     </Section>
