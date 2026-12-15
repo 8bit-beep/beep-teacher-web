@@ -16,6 +16,7 @@ interface Props {
 interface AbsenceRow {
   rowKey: string;
   absences: Absence[];
+  visibleAbsences: Absence[];
   attendTypeName: string;
   studentNum: string;
   studentName: string;
@@ -50,6 +51,10 @@ const AbsencesDropdownTable = ({ data, allData = data }: Props) => {
   const groups = useMemo<AbsenceGroup[]>(() => {
     const grouped = new Map<string, AbsenceRow[]>();
     const absencesByStudentType = new Map<string, Map<string, Absence>>();
+    const visibleAbsencesByStudentType = new Map<
+      string,
+      Map<string, Absence>
+    >();
 
     const getTypeName = (absence: Absence) =>
       nameById.get(absence.typeId) ?? "기타";
@@ -60,23 +65,31 @@ const AbsencesDropdownTable = ({ data, allData = data }: Props) => {
     const getAbsenceKey = (absence: Absence) =>
       `${absence.source}-${absence.absenceId ?? `${absence.startDate}-${absence.endDate}`}`;
 
-    [...safeAllData, ...safeData].forEach((absence) => {
-      const typeName = getTypeName(absence);
+    const collect = (
+      source: Absence[],
+      target: Map<string, Map<string, Absence>>,
+    ) => {
+      source.forEach((absence) => {
+        const typeName = getTypeName(absence);
 
-      absence.targetStudents.forEach((student) => {
-        const studentId = student.info?.id;
+        absence.targetStudents.forEach((student) => {
+          const studentId = student.info?.id;
 
-        if (!studentId) {
-          return;
-        }
+          if (!studentId) {
+            return;
+          }
 
-        const key = getStudentTypeKey(typeName, studentId);
-        const current = absencesByStudentType.get(key) ?? new Map();
+          const key = getStudentTypeKey(typeName, studentId);
+          const current = target.get(key) ?? new Map();
 
-        current.set(getAbsenceKey(absence), absence);
-        absencesByStudentType.set(key, current);
+          current.set(getAbsenceKey(absence), absence);
+          target.set(key, current);
+        });
       });
-    });
+    };
+
+    collect([...safeAllData, ...safeData], absencesByStudentType);
+    collect(safeData, visibleAbsencesByStudentType);
 
     safeData.forEach((absence) => {
       const attendTypeName = getTypeName(absence);
@@ -99,6 +112,9 @@ const AbsencesDropdownTable = ({ data, allData = data }: Props) => {
           rowKey,
           absences: Array.from(
             absencesByStudentType.get(rowKey)?.values() ?? [],
+          ),
+          visibleAbsences: Array.from(
+            visibleAbsencesByStudentType.get(rowKey)?.values() ?? [],
           ),
           attendTypeName,
           studentNum: studentCode(
@@ -180,6 +196,7 @@ const AbsencesDropdownTable = ({ data, allData = data }: Props) => {
             >
               <AbsenceItem
                 data={row.absences}
+                previewData={row.visibleAbsences}
                 studentNum={row.studentNum}
                 studentName={row.studentName}
               />

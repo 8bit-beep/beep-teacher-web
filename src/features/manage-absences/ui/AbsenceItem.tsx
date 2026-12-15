@@ -6,6 +6,7 @@ import UpdateAbsenceModal from "./UpdateAbsenceModal";
 
 interface Props {
   data: Absence[];
+  previewData?: Absence[];
   studentNum?: string;
   studentName?: string;
 }
@@ -26,9 +27,14 @@ const buildPeriodLabel = (absences: Absence[]) => {
   return periods.length > MAX_VISIBLE_PERIODS ? `${visible} …` : visible;
 };
 
-const AbsenceItem = ({ data, studentName, studentNum }: Props) => {
+const AbsenceItem = ({
+  data,
+  previewData = data,
+  studentName,
+  studentNum,
+}: Props) => {
   const displayModalTitle = `${studentNum} ${studentName}`;
-  const periodLabel = buildPeriodLabel(data);
+  const periodLabel = buildPeriodLabel(previewData);
 
   const openDetail = () =>
     modal.open({

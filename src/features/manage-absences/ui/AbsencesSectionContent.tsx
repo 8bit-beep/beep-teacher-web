@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Absence } from "@/entities/absences/types";
 import CalendarIcon from "@/shared/icons/CalendarIcon";
 import { FilterBar } from "@/shared/ui/filter-bar";
 import type { FilterOption } from "@/shared/ui/filter-bar";
 import Section from "@/widgets/section/ui/Section";
+import { getTodayDateString } from "@/shared/utils/date-range";
 import CreateAbsence from "./CreateAbsence";
 import AbsencesDropdownTable from "./AbsencesDropdownTable";
 
@@ -21,6 +22,18 @@ const DATE_FILTER_OPTIONS: FilterOption[] = [
 
 const AbsencesSectionContent = ({ allData, todayData }: Props) => {
   const [selected, setSelected] = useState(DATE_FILTER_OPTIONS[1].value);
+  const today = getTodayDateString();
+  const upcomingData = useMemo(
+    () => allData.filter((absence) => absence.endDate >= today),
+    [allData, today],
+  );
+  const ongoingData = useMemo(
+    () =>
+      todayData.filter(
+        (absence) => absence.startDate <= today && today <= absence.endDate,
+      ),
+    [todayData, today],
+  );
 
   return (
     <Section
@@ -50,8 +63,8 @@ const AbsencesSectionContent = ({ allData, todayData }: Props) => {
       }>
       <div className="flex-1 min-h-0 overflow-y-auto px-2 xl:px-10">
         <AbsencesDropdownTable
-          data={selected === "all" ? allData : todayData}
-          allData={allData}
+          data={selected === "all" ? upcomingData : ongoingData}
+          allData={upcomingData}
         />
       </div>
     </Section>
