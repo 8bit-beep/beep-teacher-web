@@ -15,7 +15,7 @@ interface Props {
 
 const MobileRoomItem = ({ data, approvedAt, approvedTeacher }: Props) => {
   const { counts, toggleOpen } = useToggleData(data);
-  const { isApproved, toggleApproval } = useApprove(data.id);
+  const { isApproved, toggleApproval } = useApprove(data.id, counts.unchecked);
 
   const label = data.grade
     ? `${data.grade}-${data.classNumber} (${data.name})`

@@ -22,7 +22,10 @@ interface Props {
 
 const ManageAttendance = ({ room }: Props) => {
   const { attendances, rows, counts } = useClassroomRoster(room);
-  const { isApproved, toggleApproval } = useApprove(room?.id || 0);
+  const { isApproved, toggleApproval } = useApprove(
+    room?.id || 0,
+    counts.unchecked,
+  );
   const {
     options,
     selectedIds,
