@@ -72,6 +72,11 @@ export const useClassroomRoster = (room: Room) => {
     total: rows.length,
     sleepover: countByStatusName("외박"),
     outing: countByStatusName("외출"),
+    unchecked: attendances.filter((attendance) => {
+      const status = attendance.statuses[0]?.status;
+
+      return status == null || status.name === "미출석";
+    }).length,
   };
 
   return { attendances, rows, counts };
