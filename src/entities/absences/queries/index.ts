@@ -24,3 +24,10 @@ export const useGetAllAbsencesQuery = () => {
     },
   });
 };
+
+export const useGetTodayAbsencesQuery = () => {
+  return useQuery({
+    queryKey: ["absences", "today"],
+    queryFn: async () => (await AbsenceApi.getTodayAbsences()).data.content,
+  });
+};

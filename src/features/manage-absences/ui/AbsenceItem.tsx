@@ -1,13 +1,15 @@
 "use client";
 
-import { Absence } from "@/entities/absences/types";
+import { Absence, AbsenceTargetStudent } from "@/entities/absences/types";
 import { Button, modal } from "@beep-ds/ui";
 import UpdateAbsenceModal from "./UpdateAbsenceModal";
 
 interface Props {
   data: Absence[];
+  previewData?: Absence[];
   studentNum?: string;
   studentName?: string;
+  student?: AbsenceTargetStudent;
 }
 
 const MAX_VISIBLE_PERIODS = 2;
@@ -26,14 +28,20 @@ const buildPeriodLabel = (absences: Absence[]) => {
   return periods.length > MAX_VISIBLE_PERIODS ? `${visible} …` : visible;
 };
 
-const AbsenceItem = ({ data, studentName, studentNum }: Props) => {
+const AbsenceItem = ({
+  data,
+  previewData = data,
+  studentName,
+  studentNum,
+  student,
+}: Props) => {
   const displayModalTitle = `${studentNum} ${studentName}`;
-  const periodLabel = buildPeriodLabel(data);
+  const periodLabel = buildPeriodLabel(previewData);
 
   const openDetail = () =>
     modal.open({
       title: displayModalTitle || "",
-      content: <UpdateAbsenceModal data={data} />,
+      content: <UpdateAbsenceModal data={data} student={student} />,
     });
 
   return (

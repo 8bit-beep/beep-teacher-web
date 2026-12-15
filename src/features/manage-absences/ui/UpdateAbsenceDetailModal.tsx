@@ -3,12 +3,14 @@
 import { Button, DatePicker, Dropdown, modal } from "@beep-ds/ui";
 import { useUpdateAbsence } from "../hooks/useUpdateAbsence";
 import { Absence } from "@/entities/absences/types";
+import SelectStudentsModal from "@/entities/students/ui/SelectStudentsModal";
 
 interface Props {
   data: Absence;
+  userIds?: number[];
 }
 
-const UpdateAbsenceDetailModal = ({ data }: Props) => {
+const UpdateAbsenceDetailModal = ({ data, userIds }: Props) => {
   const {
     setSelectedType,
     selectedType,
@@ -19,9 +21,12 @@ const UpdateAbsenceDetailModal = ({ data }: Props) => {
     options,
     reason,
     setReason,
+    selectedStudents,
+    setSelectedStudents,
+    getLockedStatusName,
     submit,
     disabled,
-  } = useUpdateAbsence(data);
+  } = useUpdateAbsence(data, userIds);
 
   return (
     <div className="w-full flex flex-col gap-5">
@@ -56,6 +61,31 @@ const UpdateAbsenceDetailModal = ({ data }: Props) => {
             title="종료일 선택"
           />
         </div>
+      </div>
+      <div className="w-full flex items-center gap-4">
+        <Button
+          buttonSize="medium"
+          buttonType="ghost"
+          showIcon
+          className="whitespace-nowrap"
+          onClick={() =>
+            modal.open({
+              title: "대상 선택하기",
+              content: (
+                <SelectStudentsModal
+                  initialSelectedStudents={selectedStudents}
+                  onApply={setSelectedStudents}
+                  getLockedStatusName={getLockedStatusName}
+                />
+              ),
+            })
+          }
+        >
+          대상 선택하기
+        </Button>
+        <p className="text-blue-light text-caption1">
+          {selectedStudents.length}명 선택됨
+        </p>
       </div>
       <div className="w-full flex items-center gap-2">
         <Button

@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Absence } from "@/entities/absences/types";
 import CalendarIcon from "@/shared/icons/CalendarIcon";
 import { FilterBar } from "@/shared/ui/filter-bar";
 import type { FilterOption } from "@/shared/ui/filter-bar";
 import Section from "@/widgets/section/ui/Section";
+import { getTodayDateString } from "@/shared/utils/date-range";
 import CreateAbsence from "./CreateAbsence";
 import AbsencesDropdownTable from "./AbsencesDropdownTable";
 
@@ -21,6 +22,29 @@ const DATE_FILTER_OPTIONS: FilterOption[] = [
 
 const AbsencesSectionContent = ({ allData, todayData }: Props) => {
   const [selected, setSelected] = useState(DATE_FILTER_OPTIONS[1].value);
+  const today = getTodayDateString();
+  const ongoingData = useMemo(
+    () =>
+      todayData.filter(
+        (absence) => absence.startDate <= today && today <= absence.endDate,
+      ),
+    [todayData, today],
+  );
+  const upcomingData = useMemo(() => {
+    const upcomingAbsences = allData.filter(
+      (absence) => absence.endDate >= today,
+    );
+    const absenceIds = new Set(
+      upcomingAbsences.map((absence) => absence.absenceId),
+    );
+    // 반별조회에서 변경된 오늘 외박(source: ATTENDANCE)은 전체 목록 API에 없어 오늘 목록에서 합친다.
+    const missingOngoingAbsences = ongoingData.filter(
+      (absence) =>
+        absence.absenceId === null || !absenceIds.has(absence.absenceId),
+    );
+
+    return [...upcomingAbsences, ...missingOngoingAbsences];
+  }, [allData, ongoingData, today]);
 
   return (
     <Section
@@ -50,8 +74,8 @@ const AbsencesSectionContent = ({ allData, todayData }: Props) => {
       }>
       <div className="flex-1 min-h-0 overflow-y-auto px-2 xl:px-10">
         <AbsencesDropdownTable
-          data={selected === "all" ? allData : todayData}
-          allData={allData}
+          data={selected === "all" ? upcomingData : ongoingData}
+          allData={upcomingData}
         />
       </div>
     </Section>
