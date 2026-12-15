@@ -15,12 +15,12 @@ const ConfirmApproveModal = ({ uncheckedCount, onConfirm }: Props) => {
 
   return (
     <div className="w-60 flex flex-col gap-4">
-      <p className="text-accent text-static-black">
+      <p className="text-accent text-static-black leading-[normal]">
         미출석 학생이 {uncheckedCount}명 있어요.
         <br />
         그래도 승인할까요?
       </p>
-      <p className="text-caption2 text-greyscale-50">
+      <p className="text-caption2 text-greyscale-50 leading-[normal]">
         미출석 시 추후 문제가 발생할 수 있어요.
       </p>
       <div className="w-full flex items-center gap-2">
