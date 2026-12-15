@@ -1,6 +1,6 @@
 "use client";
 
-import { Absence } from "@/entities/absences/types";
+import { Absence, AbsenceTargetStudent } from "@/entities/absences/types";
 import ChevronIcon from "@/shared/icons/ChevronIcon";
 import { studentCode } from "@/shared/utils/student-code";
 import DropdownTable from "@/widgets/dropdown-table/ui/DropdownTable";
@@ -20,6 +20,7 @@ interface AbsenceRow {
   attendTypeName: string;
   studentNum: string;
   studentName: string;
+  student: AbsenceTargetStudent;
 }
 
 interface AbsenceGroup {
@@ -123,6 +124,7 @@ const AbsencesDropdownTable = ({ data, allData = data }: Props) => {
             student.info.num,
           ),
           studentName: student.name,
+          student,
         });
       });
 
@@ -199,6 +201,7 @@ const AbsencesDropdownTable = ({ data, allData = data }: Props) => {
                 previewData={row.visibleAbsences}
                 studentNum={row.studentNum}
                 studentName={row.studentName}
+                student={row.student}
               />
             </div>
           ))}

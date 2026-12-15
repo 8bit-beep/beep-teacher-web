@@ -2,6 +2,7 @@
 
 import { Absence } from "@/entities/absences/types";
 import {
+  TOAST_DETAIL_DURATION,
   TOAST_ISSUE_DURATION,
   TOAST_SUCCESS_DURATION,
 } from "@/shared/constants/toast";
@@ -9,32 +10,46 @@ import { parseDate } from "@/shared/utils/pare-date";
 import { toast } from "@cher1shrxd/toast";
 import { useRouter } from "@cher1shrxd/loading";
 import { Button, DatePicker, Dropdown, DropdownItem, modal } from "@beep-ds/ui";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useGetAbsenceReason } from "../hooks/useGetAbsenceReason";
+import { useAbsenceConflictStatus } from "../hooks/useAbsenceConflictStatus";
+import {
+  summarizeRegisteredAbsences,
+  useFindRegisteredAbsences,
+} from "../hooks/useFindRegisteredAbsences";
+import { useSelectStudents } from "@/entities/students/hooks/useSelectStudents";
+import SelectStudentsModal from "@/entities/students/ui/SelectStudentsModal";
 import {
   getCreateAbsenceToastState,
   useCreateAbsenceMutation,
 } from "@/entities/absences/mutations";
 
 interface Props {
-  selectedStudents: number[];
-  targetStudents: Absence["targetStudents"];
-  onAdded: (absence: Absence) => void;
+  initialSelectedStudents: number[];
+  onAdded: (absence: Absence, userIds: number[]) => void;
 }
 
 const AddAbsenceReasonModal = ({
-  selectedStudents,
-  targetStudents,
+  initialSelectedStudents,
   onAdded,
 }: Props) => {
   const router = useRouter();
-  const { options } = useGetAbsenceReason();
+  const { options, nameById } = useGetAbsenceReason();
+  const findRegisteredAbsences = useFindRegisteredAbsences();
   const { mutateAsync } = useCreateAbsenceMutation();
   const [selectedType, setSelectedType] = useState<DropdownItem | null>(null);
   const [reason, setReason] = useState("");
   const [startAt, setStartAt] = useState<Date>(new Date());
   const [endAt, setEndAt] = useState<Date>(new Date());
   const [isPending, setIsPending] = useState(false);
+  const { selectedStudents, setSelectedStudents } = useSelectStudents(
+    initialSelectedStudents,
+  );
+  const ranges = useMemo(
+    () => [{ startDate: parseDate(startAt), endDate: parseDate(endAt) }],
+    [startAt, endAt],
+  );
+  const getLockedStatusName = useAbsenceConflictStatus(ranges);
 
   const handleStartAtChange = (date: Date) => {
     setStartAt(date);
@@ -72,10 +87,34 @@ const AddAbsenceReasonModal = ({
       return;
     }
 
+    if (selectedStudents.length === 0) {
+      toast.warning(
+        "조건 미충족",
+        "외박 학생을 선택해주세요.",
+        TOAST_ISSUE_DURATION,
+      );
+      return;
+    }
+
     const startDate = parseDate(startAt);
     const endDate = parseDate(endAt);
 
     setIsPending(true);
+
+    const registeredAbsences = await findRegisteredAbsences(
+      selectedStudents,
+      { startDate, endDate },
+    ).catch(() => []);
+
+    if (registeredAbsences.length > 0) {
+      toast.warning(
+        "이미 등록된 날짜입니다",
+        `${summarizeRegisteredAbsences(registeredAbsences, nameById)} 일정이 이미 등록되어 있어 추가할 수 없습니다.`,
+        TOAST_DETAIL_DURATION,
+      );
+      setIsPending(false);
+      return;
+    }
 
     try {
       const response = await mutateAsync({
@@ -87,18 +126,29 @@ const AddAbsenceReasonModal = ({
         checkpoints: [],
       });
 
-      if (response.data.absenceId !== null) {
-        onAdded({
-          absenceId: response.data.absenceId,
-          source: "ABSENCE",
-          isGrouped: selectedStudents.length > 1,
-          targetStudents,
-          startDate,
-          endDate,
-          checkpoints: [],
-          reason: reason.trim(),
-          typeId: Number(selectedType.value),
-        });
+      const skippedUserIds = new Set(response.data.skippedUserIds);
+      const appliedUserIds = selectedStudents.filter(
+        (id) => !skippedUserIds.has(id),
+      );
+      const includesOwner =
+        initialSelectedStudents.length > 0 &&
+        initialSelectedStudents.every((id) => appliedUserIds.includes(id));
+
+      if (response.data.absenceId !== null && includesOwner) {
+        onAdded(
+          {
+            absenceId: response.data.absenceId,
+            source: "ABSENCE",
+            isGrouped: selectedStudents.length > 1,
+            targetStudents: [],
+            startDate,
+            endDate,
+            checkpoints: [],
+            reason: reason.trim(),
+            typeId: Number(selectedType.value),
+          },
+          appliedUserIds,
+        );
       }
 
       const isAllSkipped =
@@ -171,6 +221,31 @@ const AddAbsenceReasonModal = ({
           />
         </div>
       </div>
+      <div className="w-full flex items-center gap-4">
+        <Button
+          buttonSize="medium"
+          buttonType="ghost"
+          showIcon
+          className="whitespace-nowrap"
+          onClick={() =>
+            modal.open({
+              title: "대상 선택하기",
+              content: (
+                <SelectStudentsModal
+                  initialSelectedStudents={selectedStudents}
+                  onApply={setSelectedStudents}
+                  getLockedStatusName={getLockedStatusName}
+                />
+              ),
+            })
+          }
+        >
+          대상 선택하기
+        </Button>
+        <p className="text-blue-light text-caption1">
+          {selectedStudents.length}명 선택됨
+        </p>
+      </div>
       <div className="w-full flex items-center gap-2">
         <Button
           buttonSize="large"
@@ -184,7 +259,12 @@ const AddAbsenceReasonModal = ({
           buttonSize="large"
           buttonType="primary"
           onClick={submit}
-          disabled={isPending || !selectedType || !reason.trim()}
+          disabled={
+            isPending ||
+            !selectedType ||
+            !reason.trim() ||
+            selectedStudents.length === 0
+          }
           style={{ flex: 1 }}
         >
           추가
