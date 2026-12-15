@@ -16,7 +16,7 @@ const MAX_VISIBLE_PERIODS = 2;
 
 const buildPeriodLabel = (absences: Absence[]) => {
   const periods = [...absences]
-    .sort((a, b) => b.startDate.localeCompare(a.startDate))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))
     .map((absence) => `${absence.startDate} ~ ${absence.endDate}`);
 
   if (periods.length === 0) {

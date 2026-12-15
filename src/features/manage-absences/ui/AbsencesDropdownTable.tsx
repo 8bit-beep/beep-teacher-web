@@ -133,20 +133,10 @@ const AbsencesDropdownTable = ({ data, allData = data }: Props) => {
       }
     });
 
-    // 최신순: 가장 늦은 시작일이 뒤일수록(진행 예정일수록) 먼저 표시
-    const getLatestStartDate = (row: AbsenceRow) =>
-      row.visibleAbsences.reduce(
-        (latest, absence) =>
-          absence.startDate > latest ? absence.startDate : latest,
-        "",
-      );
-
     return Array.from(grouped.entries())
       .map(([label, items]) => ({
         label,
-        items: [...items].sort((a, b) =>
-          getLatestStartDate(b).localeCompare(getLatestStartDate(a)),
-        ),
+        items,
       }))
       .sort((a, b) => {
         const aIndex = GROUP_ORDER.indexOf(a.label);
