@@ -23,10 +23,6 @@ const DATE_FILTER_OPTIONS: FilterOption[] = [
 const AbsencesSectionContent = ({ allData, todayData }: Props) => {
   const [selected, setSelected] = useState(DATE_FILTER_OPTIONS[1].value);
   const today = getTodayDateString();
-  const upcomingData = useMemo(
-    () => allData.filter((absence) => absence.endDate >= today),
-    [allData, today],
-  );
   const ongoingData = useMemo(
     () =>
       todayData.filter(
@@ -34,6 +30,21 @@ const AbsencesSectionContent = ({ allData, todayData }: Props) => {
       ),
     [todayData, today],
   );
+  const upcomingData = useMemo(() => {
+    const upcomingAbsences = allData.filter(
+      (absence) => absence.endDate >= today,
+    );
+    const absenceIds = new Set(
+      upcomingAbsences.map((absence) => absence.absenceId),
+    );
+    // 반별조회에서 변경된 오늘 외박(source: ATTENDANCE)은 전체 목록 API에 없어 오늘 목록에서 합친다.
+    const missingOngoingAbsences = ongoingData.filter(
+      (absence) =>
+        absence.absenceId === null || !absenceIds.has(absence.absenceId),
+    );
+
+    return [...upcomingAbsences, ...missingOngoingAbsences];
+  }, [allData, ongoingData, today]);
 
   return (
     <Section
