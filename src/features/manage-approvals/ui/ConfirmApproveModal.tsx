@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, modal } from "@beep-ds/ui";
+import { modal } from "@beep-ds/ui";
 
 interface Props {
   uncheckedCount: number;
@@ -24,24 +24,18 @@ const ConfirmApproveModal = ({ uncheckedCount, onConfirm }: Props) => {
         미출석 시 추후 문제가 발생할 수 있어요.
       </p>
       <div className="w-full flex items-center gap-2">
-        <Button
-          buttonType="text"
-          buttonSize="medium"
+        <button
+          type="button"
           onClick={modal.close}
-          style={{
-            flex: 1,
-            backgroundColor: "var(--color-greyscale-10)",
-            color: "var(--color-greyscale-60)",
-          }}>
+          className="flex-1 h-[41px] rounded-small bg-greyscale-10 text-body text-greyscale-60 whitespace-nowrap cursor-pointer hover:bg-greyscale-20">
           취소
-        </Button>
-        <Button
-          buttonType="danger"
-          buttonSize="medium"
+        </button>
+        <button
+          type="button"
           onClick={confirm}
-          style={{ flex: 1 }}>
+          className="flex-1 h-[41px] rounded-small bg-red-light text-body text-greyscale-10 whitespace-nowrap cursor-pointer hover:bg-red-dark">
           승인하기
-        </Button>
+        </button>
       </div>
     </div>
   );
