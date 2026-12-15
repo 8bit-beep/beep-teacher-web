@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useGetAllAbsencesQuery } from "@/entities/absences/queries";
 import { StudentApi } from "@/entities/students/api";
 import { hasOverlappingDateRange } from "@/shared/utils/date-range";
+import { Absence } from "@/entities/absences/types";
 
 interface DateRange {
   startDate: string;
@@ -10,6 +11,30 @@ interface DateRange {
 }
 
 const STUDENTS_STALE_TIME = 60 * 1000;
+
+const MAX_TOAST_ABSENCES = 3;
+
+interface RegisteredAbsence {
+  absence: Absence;
+  studentNames: string[];
+}
+
+export const summarizeRegisteredAbsences = (
+  registeredAbsences: RegisteredAbsence[],
+  nameById: Map<number, string>,
+) => {
+  const summary = registeredAbsences
+    .slice(0, MAX_TOAST_ABSENCES)
+    .map(({ absence, studentNames }) => {
+      const typeName = nameById.get(absence.typeId) ?? "외박";
+
+      return `${studentNames.join(", ")} ${typeName} ${absence.startDate} ~ ${absence.endDate}`;
+    })
+    .join(" / ");
+  const restCount = registeredAbsences.length - MAX_TOAST_ABSENCES;
+
+  return `${summary}${restCount > 0 ? ` 외 ${restCount}건` : ""}`;
+};
 
 export const useFindRegisteredAbsences = () => {
   const queryClient = useQueryClient();

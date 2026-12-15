@@ -1,5 +1,5 @@
 import { DropdownItem } from "@beep-ds/ui";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Absence } from "@/entities/absences/types";
 import { useUpdateAbsenceMutation } from "@/entities/absences/mutations";
 import { toast } from "@cher1shrxd/toast";
@@ -7,8 +7,10 @@ import { parseDate } from "@/shared/utils/pare-date";
 import { TOAST_ISSUE_DURATION } from "@/shared/constants/toast";
 import { useGetAbsenceReason } from "./useGetAbsenceReason";
 import { useResolveAbsenceUserIds } from "./useResolveAbsenceUserIds";
+import { useAbsenceConflictStatus } from "./useAbsenceConflictStatus";
+import { useSelectStudents } from "@/entities/students/hooks/useSelectStudents";
 
-export const useUpdateAbsence = (data: Absence) => {
+export const useUpdateAbsence = (data: Absence, userIds?: number[]) => {
   if (data.absenceId === null) {
     throw new Error("absenceId is required to update an absence.");
   }
@@ -22,10 +24,20 @@ export const useUpdateAbsence = (data: Absence) => {
   const [startAt, setStartAt] = useState<Date>(new Date(data.startDate));
   const [endAt, setEndAt] = useState<Date>(new Date(data.endDate));
 
-  const { resolvedUserIds, isResolving } = useResolveAbsenceUserIds(
-    data.targetStudents,
+  const { resolvedUserIds, isResolving: isResolvingUserIds } =
+    useResolveAbsenceUserIds(data.targetStudents);
+  const { selectedStudents, setSelectedStudents } = useSelectStudents(
+    userIds ?? resolvedUserIds,
   );
-  const selectedStudents = resolvedUserIds;
+  const isResolving = userIds === undefined && isResolvingUserIds;
+  const ranges = useMemo(
+    () => [{ startDate: parseDate(startAt), endDate: parseDate(endAt) }],
+    [startAt, endAt],
+  );
+  const ownAbsenceIds = useMemo(() => [data.absenceId!], [data.absenceId]);
+  const getLockedStatusName = useAbsenceConflictStatus(ranges, {
+    ownAbsenceIds,
+  });
   const [reason, setReason] = useState(data.reason);
 
   const handleStartAtChange = (date: Date) => {
@@ -99,6 +111,9 @@ export const useUpdateAbsence = (data: Absence) => {
     options,
     reason,
     setReason,
+    selectedStudents,
+    setSelectedStudents,
+    getLockedStatusName,
     submit,
     disabled,
   };
