@@ -1,6 +1,6 @@
 import { useCallback } from "react";
+import { useRegisteredAbsences } from "./useRegisteredAbsences";
 import { useQueryClient } from "@tanstack/react-query";
-import { useGetAllAbsencesQuery } from "@/entities/absences/queries";
 import { StudentApi } from "@/entities/students/api";
 import { hasOverlappingDateRange } from "@/shared/utils/date-range";
 import { Absence } from "@/entities/absences/types";
@@ -38,7 +38,7 @@ export const summarizeRegisteredAbsences = (
 
 export const useFindRegisteredAbsences = () => {
   const queryClient = useQueryClient();
-  const { data: absences } = useGetAllAbsencesQuery();
+  const absences = useRegisteredAbsences();
 
   return useCallback(
     async (userIds: number[], range: DateRange) => {

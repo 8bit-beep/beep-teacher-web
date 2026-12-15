@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useGetAllAbsencesQuery } from "@/entities/absences/queries";
+import { useRegisteredAbsences } from "./useRegisteredAbsences";
 import { Student } from "@/entities/students/types";
 import { hasOverlappingDateRange } from "@/shared/utils/date-range";
 import { useGetAbsenceReason } from "./useGetAbsenceReason";
@@ -21,7 +21,7 @@ export const useAbsenceConflictStatus = (
   { ownAbsenceIds = NO_ABSENCE_IDS, requireAll = false }: Options = {},
 ) => {
   const { nameById } = useGetAbsenceReason();
-  const { data: absences } = useGetAllAbsencesQuery();
+  const absences = useRegisteredAbsences();
 
   const statusNameByInfoId = useMemo(() => {
     const result = new Map<number, string>();
