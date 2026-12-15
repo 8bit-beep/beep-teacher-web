@@ -18,8 +18,13 @@ export const useApprove = (roomId: number, uncheckedCount = 0) => {
 
     if (uncheckedCount > 0) {
       modal.open({
-        title: `미출석 학생 ${uncheckedCount}명이 있어요. 그래도 승인할까요?`,
-        content: <ConfirmApproveModal onConfirm={approveRoom} />,
+        title: "",
+        content: (
+          <ConfirmApproveModal
+            uncheckedCount={uncheckedCount}
+            onConfirm={approveRoom}
+          />
+        ),
       });
       return;
     }
